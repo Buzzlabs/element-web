@@ -45,16 +45,19 @@ import { Caption } from "../../../typography/Caption";
 import { MEGOLM_ENCRYPTION_ALGORITHM } from "../../../../../utils/crypto";
 import { BusinessVisibilitySection } from "./BusinessVisibilitySection";
 import {
-    getRoomFeatures, setRoomFeature, ROOM_FEATURES,
-    getRoomCalendar, setRoomCalendar,
-    getStream, setStream,
-     startYoutubeBroadcast, stopYoutubeBroadcast,
+    getRoomFeatures,
+    setRoomFeature,
+    ROOM_FEATURES,
+    getRoomCalendar,
+    setRoomCalendar,
+    getStream,
+    startYoutubeBroadcast,
+    stopYoutubeBroadcast,
 } from "../../../../../utils/admin/roomFeatures";
-import { getLiveWidget, startLive, stopLive } from "../../../../../utils/live/liveWidget"
+import { getLiveWidget, startLive, stopLive } from "../../../../../utils/live/liveWidget";
 import ToggleSwitch from "../../../elements/ToggleSwitch";
 import defaultDispatcher from "../../../../../dispatcher/dispatcher";
 import TextInputDialog from "../../../dialogs/TextInputDialog";
-import ModalWidgetDialog from "../../../dialogs/ModalWidgetDialog";
 import StreamConfigDialog from "../../../dialogs/StreamConfigDialog";
 
 interface IProps {
@@ -75,7 +78,6 @@ interface IState {
     calendarInput: string;
     calendarBusy: boolean;
     streamPlaybackUrl: string;
-    streamInput: string;
     streamBusy: boolean;
     isLive: boolean;
     streamProvider: "fixed" | "youtube";
@@ -111,7 +113,6 @@ export default class SecurityRoomSettingsTab extends React.Component<IProps, ISt
             calendarInput: "",
             calendarBusy: false,
             streamPlaybackUrl: "",
-            streamInput: "",
             streamBusy: false,
             isLive: false,
             streamProvider: "fixed",
@@ -264,24 +265,10 @@ export default class SecurityRoomSettingsTab extends React.Component<IProps, ISt
             const { playback_url, provider } = await getStream(this.props.room.roomId);
             this.setState({
                 streamPlaybackUrl: playback_url ?? "",
-                streamInput: playback_url ?? "",
                 streamProvider: provider,
             });
         } catch (e) {
             logger.error("Falha ao carregar canal de transmissão:", e);
-        }
-    };
-
-    private onSaveStream = async (): Promise<void> => {
-        const value = this.state.streamInput.trim();
-        this.setState({ streamBusy: true });
-        try {
-            await setStream(this.props.room.roomId, value);
-            this.setState({ streamPlaybackUrl: value });
-        } catch (e) {
-            logger.error("Falha ao salvar canal de transmissão:", e);
-        } finally {
-            this.setState({ streamBusy: false });
         }
     };
 

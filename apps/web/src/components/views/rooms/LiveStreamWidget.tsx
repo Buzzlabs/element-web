@@ -8,7 +8,6 @@ import QuestionDialog from "../dialogs/QuestionDialog";
 import ErrorDialog from "../dialogs/ErrorDialog";
 import { getLiveWidget, stopLive } from "../../../utils/live/liveWidget";
 import { getStream, stopYoutubeBroadcast, type StreamProvider } from "../../../utils/admin/roomFeatures";
-import { clearYoutubeBroadcast } from "../../../utils/admin/roomFeatures";
 import { logger } from "matrix-js-sdk/src/logger";
 import { useMatrixClientContext } from "../../../contexts/MatrixClientContext";
 
