@@ -52,9 +52,8 @@ import {
     setRoomCalendar,
     getStream,
     startYoutubeBroadcast,
-    stopYoutubeBroadcast,
 } from "../../../../../utils/admin/roomFeatures";
-import { getLiveWidget, startLive, stopLive } from "../../../../../utils/live/liveWidget";
+import { getLiveWidget, startLive, confirmAndStopLive } from "../../../../../utils/live/liveWidget";
 import ToggleSwitch from "../../../elements/ToggleSwitch";
 import defaultDispatcher from "../../../../../dispatcher/dispatcher";
 import TextInputDialog from "../../../dialogs/TextInputDialog";
@@ -160,44 +159,18 @@ export default class SecurityRoomSettingsTab extends React.Component<IProps, ISt
     private onToggleLive = async (): Promise<void> => {
         // encerrar
         if (this.state.isLive) {
-            const isYoutube = this.state.streamProvider === "youtube";
-
-            const { finished } = Modal.createDialog(QuestionDialog, {
-                title: "Encerrar transmissão?",
-                description: isYoutube
-                    ? "Isso vai encerrar a transmissão no YouTube para todos os " +
-                      "espectadores, inclusive fora do Element. Essa ação não pode " +
-                      "ser desfeita."
-                    : "Tem certeza que deseja encerrar a transmissão ao vivo?",
-                button: "Encerrar",
-            });
-
-            const [confirmed] = await finished;
-            if (!confirmed) return;
+            const live = getLiveWidget(this.props.room.client, this.props.room.roomId);
+            if (!live) {
+                this.refreshLiveState();
+                return;
+            }
 
             this.setState({ streamBusy: true });
             try {
-                if (isYoutube) {
-                    // Encerra de verdade no YouTube antes de remover o
-                    // widget -- se o YouTube recusar, nem o widget nem o
-                    // registro local são tocados, e o erro aparece pro
-                    // admin (ver stopYoutubeBroadcast).
-                    await stopYoutubeBroadcast(this.props.room.roomId);
-                }
-                await stopLive(this.props.room.client, this.props.room.roomId);
-                this.refreshLiveState();
-            } catch (e) {
-                logger.error("Falha ao encerrar transmissão:", e);
-                Modal.createDialog(ErrorDialog, {
-                    title: "Erro",
-                    description:
-                        e instanceof Error
-                            ? e.message
-                            : "Não foi possível encerrar a transmissão. Tente novamente, ou " +
-                              "encerre manualmente pelo YouTube Studio.",
-                });
+                await confirmAndStopLive(this.props.room.client, this.props.room.roomId, live);
             } finally {
                 this.setState({ streamBusy: false });
+                this.refreshLiveState();
             }
             return;
         }
@@ -773,7 +746,7 @@ export default class SecurityRoomSettingsTab extends React.Component<IProps, ISt
                         : "Nenhum canal configurado ainda."
                 }
             >
-                <AccessibleButton kind="primary_outline" onClick={this.onConfigureStream}>
+                <AccessibleButton kind="primary_outline" onClick={this.onConfigureStream} disabled={this.state.isLive}>
                     {"Configurar transmissão"}
                 </AccessibleButton>
 

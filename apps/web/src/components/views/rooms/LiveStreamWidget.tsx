@@ -1,14 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Hls from "hls.js";
 import { type Room, RoomStateEvent } from "matrix-js-sdk/src/matrix";
-import { logger } from "matrix-js-sdk/src/logger";
 
 import AccessibleButton from "../elements/AccessibleButton";
-import Modal from "../../../Modal";
-import QuestionDialog from "../dialogs/QuestionDialog";
-import ErrorDialog from "../dialogs/ErrorDialog";
-import { getLiveWidget, stopLive, type LiveInfo } from "../../../utils/live/liveWidget";
-import { stopYoutubeBroadcast } from "../../../utils/admin/roomFeatures";
+import { getLiveWidget, confirmAndStopLive, type LiveInfo } from "../../../utils/live/liveWidget";
+import { useIsAdmin } from "../../../hooks/useIsAdmin";
 import { useMatrixClientContext } from "../../../contexts/MatrixClientContext";
 
 interface IProps {
@@ -43,6 +39,9 @@ function useLiveWidget(room: Room): LiveInfo | null {
 const LiveStreamWidget: React.FC<IProps> = ({ room, canManage }) => {
     const cli = useMatrixClientContext();
     const live = useLiveWidget(room);
+    const isAdmin = useIsAdmin();
+    // Só admins do servidor podem encerrar uma live do YouTube (o backend recusa os demais).
+    const canStop = canManage && (live?.provider !== "youtube" || isAdmin);
 
     const videoRef = useRef<HTMLVideoElement>(null);
     const hlsRef = useRef<Hls | null>(null);
@@ -125,42 +124,10 @@ const LiveStreamWidget: React.FC<IProps> = ({ room, canManage }) => {
     }, [live?.url, live?.provider]);
 
     const onStop = useCallback((): void => {
-        const isYoutube = live?.provider === "youtube";
-
-        Modal.createDialog(QuestionDialog, {
-            title: "Encerrar transmissão?",
-            description: isYoutube
-                ? "Isso vai encerrar a transmissão no YouTube para todos os " +
-                  "espectadores, inclusive fora do Element. Essa ação não pode " +
-                  "ser desfeita."
-                : "Tem certeza que deseja encerrar a transmissão ao vivo?",
-            button: "Encerrar",
-        }).finished.then(async ([confirmed]) => {
-            if (!confirmed) return;
-            setBusy(true);
-            try {
-                if (isYoutube) {
-                    // Encerra de verdade no YouTube antes de remover o
-                    // widget -- se o YouTube recusar, nem o widget nem o
-                    // registro local são tocados.
-                    await stopYoutubeBroadcast(room.roomId);
-                }
-                await stopLive(cli, room.roomId);
-            } catch (e) {
-                logger.error("Falha ao encerrar transmissão:", e);
-                Modal.createDialog(ErrorDialog, {
-                    title: "Erro",
-                    description:
-                        e instanceof Error
-                            ? e.message
-                            : "Não foi possível encerrar a transmissão. Tente novamente, ou " +
-                              "encerre manualmente pelo YouTube Studio.",
-                });
-            } finally {
-                setBusy(false);
-            }
-        });
-    }, [cli, room.roomId, live?.provider]);
+        if (!live) return;
+        setBusy(true);
+        confirmAndStopLive(cli, room.roomId, live).finally(() => setBusy(false));
+    }, [cli, room.roomId, live]);
 
     if (!live) return null;
 
@@ -222,7 +189,7 @@ const LiveStreamWidget: React.FC<IProps> = ({ room, canManage }) => {
                     <span style={{ color: "#fff", fontSize: "12px", fontWeight: 600 }}>{live.title}</span>
                 </div>
 
-                {canManage && (
+                {canStop && (
                     <AccessibleButton
                         kind="danger"
                         disabled={busy}
