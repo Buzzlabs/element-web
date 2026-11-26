@@ -85,9 +85,8 @@ const StreamConfigDialog: React.FC<IProps> = ({ roomId, onFinished }) => {
     const youtubeTabContent = (
         <div className="mx_StreamConfigDialog_tabContent">
             <p>
-                As transmissões desta sala serão criadas automaticamente no canal do YouTube da Radio Hemp. Ao
-                iniciar, você receberá a chave para configurar no OBS — nenhuma configuração adicional é necessária
-                aqui.
+                As transmissões desta sala serão criadas automaticamente no canal do YouTube. Ao iniciar,
+                você receberá a chave para configurar no OBS — nenhuma configuração adicional é necessária aqui.
             </p>
         </div>
     );
