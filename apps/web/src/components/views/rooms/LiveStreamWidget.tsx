@@ -1,14 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Hls from "hls.js";
 import { type Room, RoomStateEvent } from "matrix-js-sdk/src/matrix";
+import { logger } from "matrix-js-sdk/src/logger";
 
 import AccessibleButton from "../elements/AccessibleButton";
 import Modal from "../../../Modal";
 import QuestionDialog from "../dialogs/QuestionDialog";
 import ErrorDialog from "../dialogs/ErrorDialog";
-import { getLiveWidget, stopLive } from "../../../utils/live/liveWidget";
-import { getStream, stopYoutubeBroadcast, type StreamProvider } from "../../../utils/admin/roomFeatures";
-import { logger } from "matrix-js-sdk/src/logger";
+import { getLiveWidget, stopLive, type LiveInfo } from "../../../utils/live/liveWidget";
+import { stopYoutubeBroadcast } from "../../../utils/admin/roomFeatures";
 import { useMatrixClientContext } from "../../../contexts/MatrixClientContext";
 
 interface IProps {
@@ -22,9 +22,9 @@ const MIN_WIDTH = 240;
 const MAX_WIDTH_RATIO = 0.65; // não passa de 65% da largura da tela
 const MARGIN = 16;
 
-function useLiveWidget(room: Room): { title: string; url: string } | null {
+function useLiveWidget(room: Room): LiveInfo | null {
     const cli = useMatrixClientContext();
-    const [widget, setWidget] = useState<{ title: string; url: string } | null>(() =>
+    const [widget, setWidget] = useState<LiveInfo | null>(() =>
         getLiveWidget(cli, room.roomId),
     );
 
@@ -43,13 +43,6 @@ function useLiveWidget(room: Room): { title: string; url: string } | null {
 const LiveStreamWidget: React.FC<IProps> = ({ room, canManage }) => {
     const cli = useMatrixClientContext();
     const live = useLiveWidget(room);
-    const [provider, setProvider] = useState<StreamProvider | null>(null);
-    useEffect(() => {
-        getStream(room.roomId)
-            .then((info) => setProvider(info.provider))
-            .catch(() => setProvider(null));
-    }, [room.roomId]);
-
 
     const videoRef = useRef<HTMLVideoElement>(null);
     const hlsRef = useRef<Hls | null>(null);
@@ -113,7 +106,7 @@ const LiveStreamWidget: React.FC<IProps> = ({ room, canManage }) => {
 
     // --------- player HLS ---------
     useEffect(() => {
-        if (!live || !videoRef.current) return;
+        if (!live || live.provider === "youtube" || !videoRef.current) return;
         const video = videoRef.current;
 
         if (Hls.isSupported()) {
@@ -129,10 +122,10 @@ const LiveStreamWidget: React.FC<IProps> = ({ room, canManage }) => {
             hlsRef.current?.destroy();
             hlsRef.current = null;
         };
-    }, [live?.url]);
+    }, [live?.url, live?.provider]);
 
     const onStop = useCallback((): void => {
-        const isYoutube = provider === "youtube";
+        const isYoutube = live?.provider === "youtube";
 
         Modal.createDialog(QuestionDialog, {
             title: "Encerrar transmissão?",
@@ -167,7 +160,7 @@ const LiveStreamWidget: React.FC<IProps> = ({ room, canManage }) => {
                 setBusy(false);
             }
         });
-    }, [cli, room.roomId, provider]);
+    }, [cli, room.roomId, live?.provider]);
 
     if (!live) return null;
 
@@ -188,7 +181,23 @@ const LiveStreamWidget: React.FC<IProps> = ({ room, canManage }) => {
                 userSelect: "none",
             }}
         >
-            <video ref={videoRef} autoPlay muted controls style={{ width: "100%", height: "100%", display: "block" }} />
+            {live.provider === "youtube" && live.videoId ? (
+                <iframe
+                    src={`https://www.youtube.com/embed/${live.videoId}?autoplay=1&mute=1`}
+                    title={live.title}
+                    allow="autoplay; encrypted-media"
+                    allowFullScreen
+                    style={{ width: "100%", height: "100%", border: 0, display: "block" }}
+                />
+            ) : (
+                <video
+                    ref={videoRef}
+                    autoPlay
+                    muted
+                    controls
+                    style={{ width: "100%", height: "100%", display: "block" }}
+                />
+            )}
 
             {/* cabeçalho arrastável, sobre o vídeo */}
             <div

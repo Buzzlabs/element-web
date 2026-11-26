@@ -231,6 +231,7 @@ export default class SecurityRoomSettingsTab extends React.Component<IProps, ISt
                     this.props.room.roomId,
                     title,
                     broadcast.watch_url,
+                    { provider: "youtube", videoId: broadcast.broadcast_id },
                 );
                 Modal.createDialog(ErrorDialog, {
                     title: "Transmissão criada!",

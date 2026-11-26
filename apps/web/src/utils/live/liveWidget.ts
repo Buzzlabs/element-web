@@ -4,11 +4,21 @@ import { type Room, type MatrixClient, RoomStateEvent, MatrixEvent } from "matri
 const LIVE_WIDGET_TYPE = "im.vector.modular.widgets";
 const LIVE_WIDGET_STATE_KEY = "live_widget";
 
+export type LiveProvider = "fixed" | "youtube";
+
+export interface LiveInfo {
+    title: string;
+    url: string;
+    provider: LiveProvider;
+    videoId?: string;
+}
+
 export async function startLive(
     client: MatrixClient,
     roomId: string,
     title: string,
     playbackUrl: string,
+    options: { provider?: LiveProvider; videoId?: string } = {},
 ): Promise<void> {
     const userId = client.getUserId();
     if (!userId) {
@@ -22,6 +32,8 @@ export async function startLive(
             type: "live_stream",
             title,
             url: playbackUrl,
+            provider: options.provider ?? "fixed",
+            videoId: options.videoId,
             creatorUserId: userId,
         } as any,
         LIVE_WIDGET_STATE_KEY,
@@ -35,7 +47,7 @@ export async function stopLive(client: MatrixClient, roomId: string): Promise<vo
 export function getLiveWidget(
     client: MatrixClient,
     roomId: string,
-): { title: string; url: string } | null {
+): LiveInfo | null {
     const room = client.getRoom(roomId);
     if (!room) return null;
 
@@ -45,7 +57,12 @@ export function getLiveWidget(
     const content = ev.getContent();
     if (!content?.url) return null; // widget "vazio" = live encerrada
 
-    return { title: content.title ?? "Live", url: content.url };
+    return {
+        title: content.title ?? "Live",
+        url: content.url,
+        provider: content.provider === "youtube" ? "youtube" : "fixed",
+        videoId: content.videoId,
+    };
 }
 
 export function useRoomIsLive(client: MatrixClient, room: Room): boolean {
