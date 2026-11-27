@@ -33,6 +33,8 @@ import createRoom from "../../../../../createRoom";
 import CreateRoomDialog from "../../../dialogs/CreateRoomDialog";
 import JoinRuleSettings from "../../JoinRuleSettings";
 import ErrorDialog from "../../../dialogs/ErrorDialog";
+import InfoDialog from "../../../dialogs/InfoDialog";
+import CopyableText from "../../../elements/CopyableText";
 import SettingsFieldset from "../../SettingsFieldset";
 import ExternalLink from "../../../elements/ExternalLink";
 import PosthogTrackers from "../../../../../PosthogTrackers";
@@ -206,15 +208,30 @@ export default class SecurityRoomSettingsTab extends React.Component<IProps, ISt
                     broadcast.watch_url,
                     { provider: "youtube", videoId: broadcast.broadcast_id },
                 );
-                Modal.createDialog(ErrorDialog, {
+                Modal.createDialog(InfoDialog, {
                     title: "Transmissão criada!",
                     description: (
                         <div>
                             <p>Configure seu OBS com:</p>
-                            <p><strong>Servidor:</strong> {broadcast.ingestion_address}</p>
-                            <p><strong>Chave:</strong> {broadcast.stream_key}</p>
+                            <p>
+                                <strong>Servidor:</strong>
+                            </p>
+                            <CopyableText getTextToCopy={() => broadcast.ingestion_address}>
+                                {broadcast.ingestion_address}
+                            </CopyableText>
+                            <p>
+                                <strong>Chave:</strong>
+                            </p>
+                            <CopyableText getTextToCopy={() => broadcast.stream_key}>
+                                {broadcast.stream_key}
+                            </CopyableText>
+                            <p>
+                                A chave aparece só agora. Copie antes de fechar: para ver outra, será preciso
+                                iniciar uma nova transmissão.
+                            </p>
                         </div>
                     ),
+                    button: "Fechar",
                 });
             } else {
                 // fixed: usa a URL já salva
@@ -228,6 +245,10 @@ export default class SecurityRoomSettingsTab extends React.Component<IProps, ISt
             this.refreshLiveState();
         } catch (e) {
             logger.error("Falha ao iniciar transmissão:", e);
+            Modal.createDialog(ErrorDialog, {
+                title: "Erro",
+                description: `Não foi possível iniciar a transmissão (${e instanceof Error ? e.message : String(e)}). Tente novamente.`,
+            });
         } finally {
             this.setState({ streamBusy: false });
         }
