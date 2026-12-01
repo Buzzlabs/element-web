@@ -127,7 +127,7 @@ const LiveStreamWidget: React.FC<IProps> = ({ room, canManage }) => {
         Modal.createDialog(QuestionDialog, {
             title: _t("buzzlabs|live_end_title"),
             description: _t("buzzlabs|live_end_description"),
-            button: _t("buzzlabs|live_end_action"),
+            button: _t("buzzlabs|live_end_short"),
         }).finished.then(async ([confirmed]) => {
             if (!confirmed) return;
             setBusy(true);
@@ -195,7 +195,7 @@ const LiveStreamWidget: React.FC<IProps> = ({ room, canManage }) => {
                         onClick={onStop}
                         onPointerDown={(e: React.PointerEvent) => e.stopPropagation()}
                     >
-                        {busy ? "…" : _t("buzzlabs|live_end_action")}
+                        {busy ? "…" : _t("buzzlabs|live_end_short")}
                     </AccessibleButton>
                 )}
             </div>

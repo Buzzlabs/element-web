@@ -24,6 +24,7 @@
         "live_end_action": "Encerrar transmissão",
         "live_end_description": "Tem certeza que deseja encerrar a transmissão ao vivo?",
         "live_end_failed": "Não foi possível encerrar a transmissão.",
+        "live_end_short": "Encerrar",
         "live_end_title": "Encerrar transmissão?",
         "live_start": "Iniciar transmissão",
         "live_start_description": "Qual o título desta transmissão?",

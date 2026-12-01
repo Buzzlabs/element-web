@@ -460,6 +460,7 @@
         "live_end_action": "End live stream",
         "live_end_description": "Are you sure you want to end the live stream?",
         "live_end_failed": "Could not end the live stream.",
+        "live_end_short": "End",
         "live_end_title": "End live stream?",
         "live_start": "Start live stream",
         "live_start_description": "What is the title of this live stream?",
