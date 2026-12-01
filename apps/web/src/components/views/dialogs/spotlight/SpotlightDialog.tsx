@@ -731,7 +731,7 @@ const SpotlightDialog: React.FC<IProps> = ({ initialText = "", initialFilter = n
                 if (result.discoverRoom.room_kind === "space") {
                     const space = result.discoverRoom;
                     const isPaid = Number(space.price) > 0;
-                    const buttonLabel = isPaid ? _t("buzzlabs|pay") : _t("buzzlabs|join");
+                    const buttonLabel = isPaid ? _t("buzzlabs|pay") : _t("action|join");
 
                     const onAction = async (ev: ButtonEvent): Promise<void> => {
                         ev.stopPropagation();
@@ -797,7 +797,7 @@ const SpotlightDialog: React.FC<IProps> = ({ initialText = "", initialFilter = n
                 const room = result.discoverRoom;
                 const isPaid = Number(room.price) > 0;
                 const buttonLabel = isPaid ? 
-                _t("buzzlabs|pay") : _t("buzzlabs|join");
+                _t("buzzlabs|pay") : _t("action|join");
 
                 const onAction = (ev: ButtonEvent): void => {
                     ev.stopPropagation();

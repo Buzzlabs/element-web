@@ -43,7 +43,7 @@ export const PromoteAdminSection: React.FC = () => {
                 await setUserAdmin(target, true);
                 setUserId("");
                 Modal.createDialog(ErrorDialog, {
-                    title: _t("buzzlabs|promote_admin_success_title"),
+                    title: _t("common|success"),
                     description: _t("buzzlabs|promote_admin_done", { target }),
                 });
             } catch (e) {

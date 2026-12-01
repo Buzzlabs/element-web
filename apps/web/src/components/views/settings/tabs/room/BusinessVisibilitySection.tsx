@@ -173,7 +173,7 @@ export const BusinessVisibilitySection: React.FC<IProps> = ({ room }) => {
 
             {canSavePrice && (
                 <AccessibleButton kind="primary" disabled={saving} onClick={onSavePrice}>
-                    {saving ? _t("buzzlabs|saving") : _t("buzzlabs|save_price")}
+                    {saving ? _t("common|saving") : _t("buzzlabs|save_price")}
                 </AccessibleButton>
             )}
         </SettingsFieldset>
