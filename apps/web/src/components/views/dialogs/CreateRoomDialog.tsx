@@ -313,7 +313,7 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
 
     private validateModuleRoom(): void {
         if (!this.state.keyword.trim()) {
-            throw new Error("Keyword obrigatória");
+            throw new Error(_t("buzzlabs|keyword_required"));
         }
 
         const slug = this.state.keyword
@@ -323,7 +323,7 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
             .replace(/[^a-z0-9_]/g, "");
 
         if (slug !== this.state.keyword.trim()) {
-            throw new Error("Keyword inválida");
+            throw new Error(_t("buzzlabs|keyword_invalid"));
         }
 
         if (
@@ -335,7 +335,7 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
                 invalidPrice: true,
             });
 
-            throw new Error("Preço inválido");
+            throw new Error(_t("buzzlabs|price_invalid"));
         }
     }
 
