@@ -692,7 +692,7 @@ export default class SecurityRoomSettingsTab extends React.Component<IProps, ISt
                     className="mx_LiveStreamInput"
                     type="text"
                     value={this.state.calendarInput}
-                    placeholder="exemplo@group.calendar.google.com"
+                    placeholder={_t("buzzlabs|calendar_placeholder")}
                     onChange={(e) => this.setState({ calendarInput: e.target.value })}
                     disabled={this.state.calendarBusy}
                     style={{ width: "100%", padding: "8px", marginBottom: "8px", boxSizing: "border-box" }}
@@ -714,7 +714,7 @@ export default class SecurityRoomSettingsTab extends React.Component<IProps, ISt
                 <input
                     type="text"
                     value={this.state.streamInput}
-                    placeholder="https://exemplo.com/live/canal.m3u8"
+                    placeholder={_t("buzzlabs|live_channel_placeholder")}
                     onChange={(e) => this.setState({ streamInput: e.target.value })}
                     disabled={this.state.streamBusy}
                     style={{ width: "100%", padding: "8px", marginBottom: "8px", boxSizing: "border-box" }}

@@ -86,7 +86,7 @@ export const BusinessVisibilitySection: React.FC<IProps> = ({ room }) => {
 
     const showError = (message: string): void => {
         Modal.createDialog(ErrorDialog, {
-            title: "Erro",
+            title: _t("common|error"),
             description: translateError(message),
         });
     };

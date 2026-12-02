@@ -30,9 +30,9 @@ export const PromoteAdminSection: React.FC = () => {
     }
 
         const { finished } = Modal.createDialog(QuestionDialog, {
-            title: "Promover a administrador global?",
-            description: `Tem certeza que deseja tornar ${target} um administrador global?`,
-            button: "Promover",
+            title: _t("buzzlabs|promote_admin_confirm_title"),
+            description: _t("buzzlabs|promote_admin_confirm_description", { target }),
+            button: _t("buzzlabs|promote_admin_confirm_button"),
         });
 
         finished.then(async ([confirmed]) => {

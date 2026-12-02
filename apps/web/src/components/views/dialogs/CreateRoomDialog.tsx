@@ -554,7 +554,7 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
                             </details>
                         )}
                          <Field
-                            label="Keyword"
+                            label={_t("buzzlabs|keyword_label")}
                             value={this.state.keyword}
                             onChange={(e: React.ChangeEvent<HTMLInputElement>) => this.setState({
                                 keyword: e.target.value,
