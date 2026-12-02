@@ -78,6 +78,15 @@
         "tab_events": "Eventos",
         "tab_vods": "Rolou por aqui",
         "this_server": "este servidor",
+        "time_ago_days": {
+            "one": "há %(count)s dia",
+            "other": "há %(count)s dias"
+        },
+        "time_ago_hours": {
+            "one": "há %(count)s hora",
+            "other": "há %(count)s horas"
+        },
+        "time_ago_minutes": "há %(count)s min",
         "up_next": "Próximos vídeos",
         "value_label": "Valor:",
         "view_rooms": "Ver salas",

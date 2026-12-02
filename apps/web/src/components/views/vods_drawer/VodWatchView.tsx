@@ -301,7 +301,7 @@ export function VodWatchView({ roomId, live, onClose, onSelectVod }: VodWatchVie
                             </div>
                         ))}
                         {related.length === 0 && (
-                            <div style={{ color: "var(--cpd-color-text-secondary, #6f7882)" }}>Carregando…</div>
+                            <div style={{ color: "var(--cpd-color-text-secondary, #6f7882)" }}>{_t("common|loading")}</div>
                         )}
                     </div>
                 </div>

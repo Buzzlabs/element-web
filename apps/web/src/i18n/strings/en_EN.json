@@ -514,6 +514,15 @@
         "tab_events": "Events",
         "tab_vods": "Happened here",
         "this_server": "this server",
+        "time_ago_days": {
+            "one": "%(count)s day ago",
+            "other": "%(count)s days ago"
+        },
+        "time_ago_hours": {
+            "one": "%(count)s hour ago",
+            "other": "%(count)s hours ago"
+        },
+        "time_ago_minutes": "%(count)s min ago",
         "up_next": "Up next",
         "value_label": "Amount:",
         "view_rooms": "View rooms",

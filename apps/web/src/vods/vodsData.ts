@@ -92,13 +92,13 @@ function relativeDate(startedAtMs: number | null): string {
     if (diffMs < 0) return "";
 
     const minutes = Math.floor(diffMs / 60_000);
-    if (minutes < 60) return `há ${minutes} min`;
+    if (minutes < 60) return _t("buzzlabs|time_ago_minutes", { count: minutes });
 
     const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `há ${hours} ${hours === 1 ? "hora" : "horas"}`;
+    if (hours < 24) return _t("buzzlabs|time_ago_hours", { count: hours });
 
     const days = Math.floor(hours / 24);
-    return `há ${days} ${days === 1 ? "dia" : "dias"}`;
+    return _t("buzzlabs|time_ago_days", { count: days });
 }
 
 /** Adapts one `vod_service` item into the `LiveShow` the UI expects. */
