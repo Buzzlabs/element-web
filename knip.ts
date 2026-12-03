@@ -46,6 +46,7 @@ export default {
                 // source of js-sdk, rather than the transpiled and annotated JS like you
                 // would with a normal library).
                 "@types/sdp-transform",
+                "@matrix-org/matrix-sdk-crypto-wasm",
             ],
         },
         "apps/desktop": {
