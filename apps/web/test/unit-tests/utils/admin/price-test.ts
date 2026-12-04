@@ -14,7 +14,10 @@ describe("reaisToCents", () => {
         expect(reaisToCents(input)).toBe(expected);
     });
 
-    it.each(["", "abc", "-1", "1e3", "0x10", "1,2,3", "10 20"])("rejects %p", (input) => {
-        expect(reaisToCents(input)).toBeNull();
-    });
+    it.each(["", "abc", "-1", "1e3", "0x10", "1,2,3", "10 20", "1.000", "1.000,50", "1,005", "0,001", "R$ 10", "10,"])(
+        "rejects %p",
+        (input) => {
+            expect(reaisToCents(input)).toBeNull();
+        },
+    );
 });
