@@ -1,3 +1,10 @@
+/*
+Copyright 2026 Buzzlabs
+
+SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Commercial
+Please see LICENSE files in the repository root for full details.
+*/
+
 /**
  * Converts a price typed in reais (e.g. "10,50" or "10.5") into integer cents.
  *
