@@ -156,4 +156,33 @@ describe("<SpaceCreateMenu />", () => {
         expect(createRoomSpy.mock.calls[0][1]?.createOpts).not.toHaveProperty("name");
         expect(createRoomSpy.mock.calls[0][1]?.createOpts).not.toHaveProperty("topic");
     });
+
+    it("should create an invisible space for free even after a price was typed for a visible one", async () => {
+        const createRoomSpy = jest.spyOn(createRoomModule, "default").mockResolvedValue("!room:id");
+        client.doesServerSupportUnstableFeature.mockResolvedValue(false);
+        const { getByText, getByLabelText, queryByLabelText } = render(
+            <SpaceCreateMenu onFinished={jest.fn()} />,
+            withClientContextRenderOptions(client),
+        );
+
+        // Type a price for a visible space...
+        await userEvent.click(getByText("Visible"));
+        const price = getByLabelText(/Preço/);
+        await userEvent.clear(price);
+        await userEvent.type(price, "50");
+
+        // ...then go back and pick an invisible one: the price field is gone.
+        await userEvent.click(document.querySelector(".mx_SpaceCreateMenu_back")!);
+        await userEvent.click(getByText("Invisible"));
+        expect(queryByLabelText(/Preço/)).toBeNull();
+
+        await userEvent.type(getByLabelText("Name"), "My Name");
+        await userEvent.click(getByText("Create"));
+
+        // The price typed earlier must not leak into the invisible space.
+        expect(createRoomSpy).toHaveBeenCalledWith(
+            client,
+            expect.objectContaining({ visible: false, access_type: "private", price: 0 }),
+        );
+    });
 });
