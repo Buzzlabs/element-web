@@ -717,6 +717,7 @@
         "name_required": "Please enter a name for the space",
         "personal_space": "Just me",
         "personal_space_description": "A private space to organise your rooms",
+        "price_invalid": "Invalid price. Use a value like 10.50.",
         "private_only_heading": "Your space",
         "private_personal_description": "Make sure the right people have access to %(name)s",
         "private_personal_heading": "Who are you working with?",
