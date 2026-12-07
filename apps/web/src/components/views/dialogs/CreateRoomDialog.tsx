@@ -33,6 +33,7 @@ import { KeyBindingAction } from "../../../accessibility/KeyboardShortcuts";
 import { privateShouldBeEncrypted } from "../../../utils/rooms";
 import SettingsStore from "../../../settings/SettingsStore";
 import { UIFeature } from "../../../settings/UIFeature";
+import { reaisToCents } from "../../../utils/admin/price";
 
 interface IProps {
     type?: RoomType;
@@ -190,7 +191,7 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
             this.state.joinRule === JoinRule.Public
                 ? "public"
                 : "private";
-        opts.price = Number(this.state.price) * 100;
+        opts.price = this.priceApplies ? (reaisToCents(this.state.price) ?? 0) : 0;
         return opts;
     }
 
@@ -267,6 +268,15 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
         this.setState({ topic: ev.target.value });
     };
 
+    /**
+     * Whether the price applies to the room being created. The price field is
+     * only shown, validated and sent under this condition: only visible rooms
+     * that are not public can have a price.
+     */
+    private get priceApplies(): boolean {
+        return this.state.visible && this.state.joinRule !== JoinRule.Public;
+    }
+
     private onJoinRuleChange = (joinRule: JoinRule): void => {
         this.setState({ joinRule });
     };
@@ -326,11 +336,9 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
             throw new Error("Keyword inválida");
         }
 
-        if (
-            this.state.visible &&
-            this.state.joinRule !== JoinRule.Public &&
-            Number(this.state.price) <= 0
-        ) {
+        const priceInCents = reaisToCents(this.state.price);
+
+        if (this.priceApplies && (priceInCents === null || priceInCents <= 0)) {
             this.setState({
                 invalidPrice: true,
             });
@@ -572,8 +580,7 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
                         />
 
                        {
-                        this.state.visible &&
-                        this.state.joinRule !== JoinRule.Public && (
+                        this.priceApplies && (
                             <>
                                 <Field
                                     label="Preço"
