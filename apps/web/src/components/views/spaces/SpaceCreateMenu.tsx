@@ -285,7 +285,7 @@ const SpaceCreateMenu: React.FC<{
         // Only visible spaces can have a price; invisible ones are always free.
         const priceCents = visibility !== Visibility.Public || priceText === "" ? 0 : reaisToCents(priceText);
         if (priceCents === null) {
-            setError("Preço inválido. Use um valor como 10,50.");
+            setError(_t("create_space|price_invalid"));
             setBusy(false);
             return;
         }
