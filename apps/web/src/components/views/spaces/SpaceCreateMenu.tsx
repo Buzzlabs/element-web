@@ -336,13 +336,13 @@ const SpaceCreateMenu: React.FC<{
                 <SpacePillButton
                     icon={<PublicIcon />}
                     title={_t("create_space|visible_title")}
-                    description={_t("create_space|public_description")}
+                    description={_t("create_space|visible_description")}
                     onClick={() => setVisibility(Visibility.Public)}
                 />
                 <SpacePillButton
                     icon={<LockSolidIcon />}
                     title={_t("create_space|invisible_title")}
-                    description={_t("create_space|private_description")}
+                    description={_t("create_space|invisible_description")}
                     onClick={() => setVisibility(Visibility.Private)}
                 />
 
@@ -369,9 +369,9 @@ const SpaceCreateMenu: React.FC<{
 
                 <h2>
                     {visibility === Visibility.Public
-                        ? _t("create_space|public_heading")
+                        ? _t("create_space|visible_heading")
                         : settingAllowPublicSpaces
-                          ? _t("create_space|private_heading")
+                          ? _t("create_space|invisible_heading")
                           : _t("create_space|private_only_heading")}
                 </h2>
                 <p>
