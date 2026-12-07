@@ -66,7 +66,7 @@ describe("<SpaceCreateMenu />", () => {
             <SpaceCreateMenu onFinished={onFinished} />,
             withClientContextRenderOptions(client),
         );
-        await userEvent.click(getByText("Public"));
+        await userEvent.click(getByText("Visible"));
         await userEvent.type(getByLabelText("Name"), "My Name");
         await userEvent.type(getByLabelText("Address"), "foobar");
         await userEvent.type(getByLabelText("Description"), "A description");
