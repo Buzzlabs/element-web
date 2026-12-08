@@ -150,7 +150,8 @@ const LiveStreamWidget: React.FC<IProps> = ({ room, canManage }) => {
         >
             {live.provider === "youtube" && live.videoId ? (
                 <iframe
-                    src={`https://www.youtube.com/embed/${live.videoId}?autoplay=1&mute=1`}
+                    src={`https://www.youtube.com/embed/${encodeURIComponent(live.videoId)}?autoplay=1&mute=1`}
+                    referrerPolicy="strict-origin-when-cross-origin"
                     title={live.title}
                     allow="autoplay; encrypted-media"
                     allowFullScreen
