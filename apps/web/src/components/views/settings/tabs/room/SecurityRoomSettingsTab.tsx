@@ -201,13 +201,7 @@ export default class SecurityRoomSettingsTab extends React.Component<IProps, ISt
             if (this.state.streamProvider === "youtube") {
                 // YouTube: cria a transmissão via backend, mostra a chave pro OBS
                 const broadcast = await startYoutubeBroadcast(this.props.room.roomId, title);
-                await startLive(
-                    this.props.room.client,
-                    this.props.room.roomId,
-                    title,
-                    broadcast.watch_url,
-                    { provider: "youtube", videoId: broadcast.broadcast_id },
-                );
+                // The stream key only exists in this response, so show it before anything else can fail.
                 Modal.createDialog(InfoDialog, {
                     title: "Transmissão criada!",
                     description: (
@@ -233,6 +227,21 @@ export default class SecurityRoomSettingsTab extends React.Component<IProps, ISt
                     ),
                     button: "Fechar",
                 });
+                try {
+                    await startLive(
+                        this.props.room.client,
+                        this.props.room.roomId,
+                        title,
+                        broadcast.watch_url,
+                        { provider: "youtube", videoId: broadcast.broadcast_id },
+                    );
+                } catch (e) {
+                    logger.error("Transmissão criada no YouTube, mas não foi possível mostrá-la na sala:", e);
+                    Modal.createDialog(ErrorDialog, {
+                        title: "Erro",
+                        description: `A transmissão foi criada no YouTube, mas não foi possível exibi-la na sala (${e instanceof Error ? e.message : String(e)}).`,
+                    });
+                }
             } else {
                 // fixed: usa a URL já salva
                 await startLive(
