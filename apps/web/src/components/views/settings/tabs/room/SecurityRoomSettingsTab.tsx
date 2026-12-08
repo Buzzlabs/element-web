@@ -56,6 +56,7 @@ import {
     startYoutubeBroadcast,
 } from "../../../../../utils/admin/roomFeatures";
 import { getLiveWidget, startLive, confirmAndStopLive } from "../../../../../utils/live/liveWidget";
+import { isGlobalAdmin } from "../../../../../utils/admin/isGlobalAdmin";
 import ToggleSwitch from "../../../elements/ToggleSwitch";
 import defaultDispatcher from "../../../../../dispatcher/dispatcher";
 import TextInputDialog from "../../../dialogs/TextInputDialog";
@@ -82,6 +83,8 @@ interface IState {
     streamBusy: boolean;
     isLive: boolean;
     streamProvider: "fixed" | "youtube";
+    // Only global admins can start or stop a YouTube broadcast (the backend rejects everyone else).
+    isAdmin: boolean;
 }
 
 export default class SecurityRoomSettingsTab extends React.Component<IProps, IState> {
@@ -117,6 +120,7 @@ export default class SecurityRoomSettingsTab extends React.Component<IProps, ISt
             streamBusy: false,
             isLive: false,
             streamProvider: "fixed",
+            isAdmin: false,
         };
     }
 
@@ -127,6 +131,10 @@ export default class SecurityRoomSettingsTab extends React.Component<IProps, ISt
         this.loadStream();
         this.refreshLiveState();
         this.props.room.client.on(RoomStateEvent.Events, this.onRoomState);
+        // Only global admins can start or stop a YouTube broadcast: resolve it once and gate the toggle on it.
+        isGlobalAdmin()
+            .then((isAdmin) => this.setState({ isAdmin }))
+            .catch((e) => logger.error("Falha ao verificar se o usuário é admin:", e));
 
 
 
@@ -780,7 +788,7 @@ export default class SecurityRoomSettingsTab extends React.Component<IProps, ISt
                     {"Configurar transmissão"}
                 </AccessibleButton>
 
-                {(this.state.streamProvider === "youtube" || this.state.streamPlaybackUrl) && (
+                {(this.state.streamProvider === "youtube" ? this.state.isAdmin : this.state.streamPlaybackUrl) && (
                     <div style={{ marginTop: "16px" }}>
                         <AccessibleButton
                             kind={this.state.isLive ? "danger" : "primary_outline"}
