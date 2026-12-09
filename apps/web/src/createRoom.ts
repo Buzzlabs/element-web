@@ -329,24 +329,21 @@ export default async function createRoom(client: MatrixClient, opts: IOpts): Pro
     let createPromise: Promise<{ room_id: string }>;
 
     const createModuleRoom = async (): Promise<{ room_id: string }> => {
-        const response = await fetch(
-            `${client.baseUrl}/_synapse/room_service/create`,
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${client.getAccessToken()}`,
-                },
-                body: JSON.stringify({
-                    name: opts.name ?? "",
-                    room_kind: opts.roomType === RoomType.Space ? "space" : "group",
-                    keyword: opts.keyword,
-                    visible: opts.visible,
-                    access_type: opts.access_type,
-                    price: opts.price,
-                }),
+        const response = await fetch(`${client.baseUrl}/_synapse/room_service/create`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${client.getAccessToken()}`,
             },
-        );
+            body: JSON.stringify({
+                name: opts.name ?? "",
+                room_kind: opts.roomType === RoomType.Space ? "space" : "group",
+                keyword: opts.keyword,
+                visible: opts.visible,
+                access_type: opts.access_type,
+                price: opts.price,
+            }),
+        });
 
         if (!response.ok) {
             const body = await response.text();
@@ -367,45 +364,23 @@ export default async function createRoom(client: MatrixClient, opts: IOpts): Pro
     }
 
     return createPromise
-    .catch(function (err) {
-        if (opts.useModuleCreation &&
-            err.status === 409 &&
-            err.message.includes("Keyword already in use")
-        ) {
-            throw err;
-        }
-        if (!opts.useModuleCreation) {
-            if (
-                err.httpStatus === 403 &&
-                err.errcode === "M_UNKNOWN" &&
-                err.data.error === "Not allowed to publish room"
-            ) {
-                createOpts.visibility = Visibility.Private;
-                return client.createRoom(createOpts);
+        .catch(function (err) {
+            if (opts.useModuleCreation && err.status === 409 && err.message.includes("Keyword already in use")) {
+                throw err;
             }
-        }
+            if (!opts.useModuleCreation) {
+                if (
+                    err.httpStatus === 403 &&
+                    err.errcode === "M_UNKNOWN" &&
+                    err.data.error === "Not allowed to publish room"
+                ) {
+                    createOpts.visibility = Visibility.Private;
+                    return client.createRoom(createOpts);
+                }
+            }
 
-    return Promise.reject(err);
-})
-    
-            
-        // .catch(function (err) {
-        //     // NB This checks for the Synapse-specific error condition of a room creation
-        //     // having been denied because the requesting user wanted to publish the room,
-        //     // but the server denies them that permission (via room_list_publication_rules).
-        //     // The check below responds by retrying without publishing the room.
-        //     if (
-        //         err.httpStatus === 403 &&
-        //         err.errcode === "M_UNKNOWN" &&
-        //         err.data.error === "Not allowed to publish room"
-        //     ) {
-        //         logger.warn("Failed to publish room, try again without publishing it");
-        //         createOpts.visibility = Visibility.Private;
-        //         return client.createRoom(createOpts);
-        //     } else {
-        //         return Promise.reject(err);
-        //     }
-        // })
+            return Promise.reject(err);
+        })
         .then(async (res): Promise<void> => {
             roomId = res.room_id;
 
@@ -490,10 +465,7 @@ export default async function createRoom(client: MatrixClient, opts: IOpts): Pro
                 });
                 logger.error("Failed to create room " + roomId + " " + err);
                 let description = _t("create_room|generic_error");
-                if (
-                    err.status === 409 &&
-                    err.message.includes("Keyword already in use")
-                ) {
+                if (err.status === 409 && err.message.includes("Keyword already in use")) {
                     description = "A chave informada já está em uso.";
                 }
                 if (err.errcode === "M_UNSUPPORTED_ROOM_VERSION") {
