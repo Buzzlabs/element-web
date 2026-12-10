@@ -93,6 +93,7 @@ const meta = {
         },
         sections: mockSections,
         canCreateRoom: true,
+        canStartChat: true,
         // Action properties (callbacks)
         onToggleFilter: fn(),
         createChatRoom: fn(),
@@ -141,6 +142,7 @@ export const EmptyWithoutCreatePermission: Story = {
     args: {
         isRoomListEmpty: true,
         canCreateRoom: false,
+        canStartChat: true,
     },
 };
 

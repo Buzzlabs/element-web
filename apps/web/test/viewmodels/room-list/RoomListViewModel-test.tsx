@@ -107,10 +107,11 @@ describe("RoomListViewModel", () => {
             expect(viewModel.getSnapshot().isRoomListEmpty).toBe(true);
         });
 
-        it("should keep canCreateRoom hidden until the admin status is loaded", () => {
+        it("should keep canCreateRoom and canStartChat hidden until the admin status is loaded", () => {
             viewModel = new RoomListViewModel({ client: matrixClient });
 
             expect(viewModel.getSnapshot().canCreateRoom).toBe(false);
+            expect(viewModel.getSnapshot().canStartChat).toBe(false);
         });
 
         it("should set canCreateRoom from the admin status and the user rights", async () => {
@@ -121,6 +122,17 @@ describe("RoomListViewModel", () => {
 
             expect(canCreateRoomInSpace).toHaveBeenCalledWith(true, matrixClient, null);
             expect(viewModel.getSnapshot().canCreateRoom).toBe(true);
+            expect(viewModel.getSnapshot().canStartChat).toBe(true);
+        });
+
+        it("should not allow a non-admin to start a chat or create a room", async () => {
+            mocked(isGlobalAdmin).mockResolvedValue(false);
+            mocked(canCreateRoomInSpace).mockReturnValue(true);
+            viewModel = new RoomListViewModel({ client: matrixClient });
+            await new Promise((resolve) => setTimeout(resolve, 0));
+
+            expect(viewModel.getSnapshot().canCreateRoom).toBe(false);
+            expect(viewModel.getSnapshot().canStartChat).toBe(false);
         });
     });
 
@@ -191,6 +203,8 @@ describe("RoomListViewModel", () => {
 
             expect(canCreateRoomInSpace).toHaveBeenLastCalledWith(true, matrixClient, space);
             expect(viewModel.getSnapshot().canCreateRoom).toBe(false);
+            // A DM is not added to the space, so the space's permissions do not hide "Start chat"
+            expect(viewModel.getSnapshot().canStartChat).toBe(true);
         });
 
         it("should update room list when space changes", () => {

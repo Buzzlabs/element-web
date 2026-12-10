@@ -125,14 +125,16 @@ describe("RoomListHeaderViewModel", () => {
             expect(vm.getSnapshot().activeSortOption).toBe("alphabetical");
         });
 
-        it("should hide compose menu when user cannot create rooms", () => {
+        it("should show the compose menu without New room for an admin without the permission in the space", async () => {
+            mocked(isGlobalAdmin).mockResolvedValue(true);
             mocked(canCreateRoomInSpace).mockReturnValue(false);
+            jest.spyOn(SpaceStore.instance, "activeSpaceRoom", "get").mockReturnValue(mockSpace);
 
             vm = new RoomListHeaderViewModel({ matrixClient, spaceStore: SpaceStore.instance });
+            await new Promise((resolve) => setTimeout(resolve, 0));
 
-            const snapshot = vm.getSnapshot();
-            expect(snapshot.displayComposeMenu).toBe(false);
-            expect(snapshot.canCreateRoom).toBe(false);
+            expect(vm.getSnapshot().displayComposeMenu).toBe(true);
+            expect(vm.getSnapshot().canCreateRoom).toBe(false);
         });
 
         it("should compute canCreateRoom with the admin status and the active space", async () => {

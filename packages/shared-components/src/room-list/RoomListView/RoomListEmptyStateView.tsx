@@ -31,16 +31,21 @@ export interface RoomListEmptyStateViewProps {
 export const RoomListEmptyStateView: React.FC<RoomListEmptyStateViewProps> = ({ vm }): JSX.Element => {
     const snapshot = useViewModel(vm);
 
-    // Don't invite users to create a room when they can't: the create actions are hidden for them.
-    const noChatsDescription = snapshot.canCreateRoom
-        ? _t("room_list|empty|no_chats_description")
-        : _t("room_list|empty|no_chats_description_joined_rooms");
+    // Don't invite users to do something they can't do: the create actions are hidden for them.
+    // Starting a chat and creating a room have their own rules: the first only needs the admin
+    // status, the second also depends on the active space.
+    let noChatsDescription = _t("room_list|empty|no_chats_description_joined_rooms");
+    if (snapshot.canStartChat && snapshot.canCreateRoom) {
+        noChatsDescription = _t("room_list|empty|no_chats_description");
+    } else if (snapshot.canStartChat) {
+        noChatsDescription = _t("room_list|empty|no_chats_description_no_room_rights");
+    }
 
     // If there is no active filter, show the default empty state
     if (!snapshot.activeFilterId) {
         return (
             <GenericPlaceholder title={_t("room_list|empty|no_chats")} description={noChatsDescription}>
-                {snapshot.canCreateRoom && (
+                {(snapshot.canStartChat || snapshot.canCreateRoom) && (
                     <Flex
                         className={styles.defaultPlaceholder}
                         align="center"
@@ -48,12 +53,16 @@ export const RoomListEmptyStateView: React.FC<RoomListEmptyStateViewProps> = ({ 
                         direction="column"
                         gap="var(--cpd-space-4x)"
                     >
-                        <Button size="md" kind="secondary" Icon={ChatIcon} onClick={vm.createChatRoom}>
-                            {_t("action|start_chat")}
-                        </Button>
-                        <Button size="md" kind="secondary" Icon={RoomIcon} onClick={vm.createRoom}>
-                            {_t("action|new_room")}
-                        </Button>
+                        {snapshot.canStartChat && (
+                            <Button size="md" kind="secondary" Icon={ChatIcon} onClick={vm.createChatRoom}>
+                                {_t("action|start_chat")}
+                            </Button>
+                        )}
+                        {snapshot.canCreateRoom && (
+                            <Button size="md" kind="secondary" Icon={RoomIcon} onClick={vm.createRoom}>
+                                {_t("action|new_room")}
+                            </Button>
+                        )}
                     </Flex>
                 )}
             </GenericPlaceholder>
