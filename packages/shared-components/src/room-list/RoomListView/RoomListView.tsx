@@ -48,6 +48,8 @@ export type RoomListViewSnapshot = {
     emptyStateAction?: ReactNode;
     /** Whether the user can create rooms */
     canCreateRoom?: boolean;
+    /** Whether the user can start a chat. A DM is not added to the active space, so this does not depend on it */
+    canStartChat?: boolean;
     /** Whether the room list is displayed as a flat list */
     isFlatList: boolean;
     /** Optional toast to display */
