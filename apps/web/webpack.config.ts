@@ -627,7 +627,7 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
 
             new I18nWebpackPlugin({
                 stringsPath: "src/i18n/strings/",
-                additionalStringsPaths: ["../../packages/shared-components/src/i18n/strings/"],
+                additionalStringsPaths: ["../../packages/shared-components/src/i18n/strings/", "src/i18n/buzzlabs/"],
             }),
 
             // This exports our CSS using the splitChunks and loaders above.
