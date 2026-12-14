@@ -127,10 +127,10 @@ describe("RoomListViewModel", () => {
 
         it("should not allow a non-admin to start a chat or create a room", async () => {
             mocked(isGlobalAdmin).mockResolvedValue(false);
-            mocked(canCreateRoomInSpace).mockReturnValue(true);
             viewModel = new RoomListViewModel({ client: matrixClient });
             await new Promise((resolve) => setTimeout(resolve, 0));
 
+            expect(canCreateRoomInSpace).toHaveBeenLastCalledWith(false, matrixClient, null);
             expect(viewModel.getSnapshot().canCreateRoom).toBe(false);
             expect(viewModel.getSnapshot().canStartChat).toBe(false);
         });
