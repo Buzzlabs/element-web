@@ -146,6 +146,14 @@ export const EmptyWithoutCreatePermission: Story = {
     },
 };
 
+export const EmptyForNonAdmin: Story = {
+    args: {
+        isRoomListEmpty: true,
+        canCreateRoom: false,
+        canStartChat: false,
+    },
+};
+
 export const WithActiveFilter: Story = {
     args: {
         filterIds: ["unread", "people", "rooms", "favourite"],
