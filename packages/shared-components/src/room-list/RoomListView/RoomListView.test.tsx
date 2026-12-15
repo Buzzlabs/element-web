@@ -19,6 +19,7 @@ const {
     Loading,
     Empty,
     EmptyWithoutCreatePermission,
+    EmptyForNonAdmin,
     WithActiveFilter,
     SmallFlatList,
     LargeFlatList,
@@ -155,6 +156,15 @@ describe("<RoomListView />", () => {
         await user.click(screen.getByRole("button", { name: "Start chat" }));
 
         expect(Empty.args.createChatRoom).toHaveBeenCalled();
+    });
+
+    it("shows no description and no actions to a non-admin", () => {
+        renderWithMockContext(<EmptyForNonAdmin />);
+
+        expect(screen.getByText("No chats yet")).toBeInTheDocument();
+        expect(screen.queryByText(/Get started/)).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Start chat" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "New room" })).not.toBeInTheDocument();
     });
 
     it("should call onToggleFilter when Show all chats is clicked in unread empty state", async () => {

@@ -33,15 +33,17 @@ export const RoomListEmptyStateView: React.FC<RoomListEmptyStateViewProps> = ({ 
 
     // If there is no active filter, show the default empty state
     if (!snapshot.activeFilterId) {
+        // Starting a chat and creating a room have their own rules: the first only needs
+        // the admin status, the second also depends on the active space.
+        let description: string | undefined;
+        if (snapshot.canStartChat && snapshot.canCreateRoom) {
+            description = _t("room_list|empty|no_chats_description");
+        } else if (snapshot.canStartChat) {
+            description = _t("room_list|empty|no_chats_description_no_room_rights");
+        }
+
         return (
-            <GenericPlaceholder
-                title={_t("room_list|empty|no_chats")}
-                description={
-                    snapshot.canCreateRoom
-                        ? _t("room_list|empty|no_chats_description")
-                        : _t("room_list|empty|no_chats_description_no_room_rights")
-                }
-            >
+            <GenericPlaceholder title={_t("room_list|empty|no_chats")} description={description}>
                 <Flex
                     className={styles.defaultPlaceholder}
                     align="center"
@@ -49,7 +51,7 @@ export const RoomListEmptyStateView: React.FC<RoomListEmptyStateViewProps> = ({ 
                     direction="column"
                     gap="var(--cpd-space-4x)"
                 >
-                    {snapshot.canCreateRoom && (
+                    {snapshot.canStartChat && (
                         <Button size="md" kind="secondary" Icon={ChatIcon} onClick={vm.createChatRoom}>
                             {_t("action|start_chat")}
                         </Button>
