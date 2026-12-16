@@ -8,9 +8,11 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import { type MatrixClient } from "matrix-js-sdk/src/matrix";
+import { CallType } from "matrix-js-sdk/src/webrtc/call";
 
 import WidgetUtils from "../../../src/utils/WidgetUtils";
 import SdkConfig from "../../../src/SdkConfig";
+import DMRoomMap from "../../../src/utils/DMRoomMap";
 import { mockPlatformPeg } from "../../test-utils";
 
 describe("getLocalJitsiWrapperUrl", () => {
@@ -48,9 +50,9 @@ describe("getLocalJitsiWrapperUrl", () => {
 
 describe("deterministicJitsiConferenceId", () => {
     it("builds <localpart>-<room-slug>", () => {
-        expect(
-            WidgetUtils.deterministicJitsiConferenceId("@matheus:matrix.buzzlabs.com.br", "Weekly Produto"),
-        ).toEqual("matheus-weekly-produto");
+        expect(WidgetUtils.deterministicJitsiConferenceId("@matheus:matrix.buzzlabs.com.br", "Weekly Produto")).toEqual(
+            "matheus-weekly-produto",
+        );
     });
 
     it("strips accents and symbols from the room name", () => {
@@ -62,6 +64,69 @@ describe("deterministicJitsiConferenceId", () => {
     it("returns null when there is no usable room name", () => {
         expect(WidgetUtils.deterministicJitsiConferenceId("@ana:x.br", undefined)).toBeNull();
         expect(WidgetUtils.deterministicJitsiConferenceId("@ana:x.br", "!!!")).toBeNull();
+    });
+
+    it("builds only the room slug when perRoom", () => {
+        expect(WidgetUtils.deterministicJitsiConferenceId("@ana:x.br", "Clube Protótipo/Produto", true)).toEqual(
+            "clube-prototipo-produto",
+        );
+    });
+
+    it("returns null for perRoom when the slug is empty", () => {
+        expect(WidgetUtils.deterministicJitsiConferenceId("@ana:x.br", "!!!", true)).toBeNull();
+    });
+
+    it("caps perRoom at 60 characters without a trailing dash", () => {
+        expect(WidgetUtils.deterministicJitsiConferenceId("@ana:x.br", "a".repeat(59) + " b c", true)).toEqual(
+            "a".repeat(59),
+        );
+    });
+});
+
+describe("roomOwnName", () => {
+    const roomId = "!room:x.br";
+    const clientWithName = (name: unknown): MatrixClient =>
+        ({
+            getRoom: () => ({
+                currentState: {
+                    getStateEvents: (type: string, key: string) =>
+                        type === "m.room.name" && key === "" && name !== undefined
+                            ? { getContent: () => ({ name }) }
+                            : null,
+                },
+            }),
+        }) as unknown as MatrixClient;
+    const setDm = (userId: string | undefined): void => {
+        jest.spyOn(DMRoomMap, "shared").mockReturnValue({
+            getUserIdForRoomId: () => userId,
+        } as unknown as DMRoomMap);
+    };
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    it("returns the explicit name of a room that is not a DM", () => {
+        setDm(undefined);
+        expect(WidgetUtils.roomOwnName(clientWithName("Geral"), roomId)).toEqual("Geral");
+    });
+
+    it("returns null for a DM, even one with an explicit name", () => {
+        setDm("@bia:x.br");
+        expect(WidgetUtils.roomOwnName(clientWithName("Geral"), roomId)).toBeNull();
+    });
+
+    it("returns null without an m.room.name event or with a blank name", () => {
+        setDm(undefined);
+        expect(WidgetUtils.roomOwnName(clientWithName(undefined), roomId)).toBeNull();
+        expect(WidgetUtils.roomOwnName(clientWithName(""), roomId)).toBeNull();
+        expect(WidgetUtils.roomOwnName(clientWithName("   "), roomId)).toBeNull();
+        expect(WidgetUtils.roomOwnName(clientWithName(42), roomId)).toBeNull();
+    });
+
+    it("returns null when the client does not know the room", () => {
+        setDm(undefined);
+        expect(WidgetUtils.roomOwnName({ getRoom: () => null } as unknown as MatrixClient, roomId)).toBeNull();
     });
 });
 
@@ -110,5 +175,62 @@ describe("maybeInviteScribeBot", () => {
         await expect(
             WidgetUtils.maybeInviteScribeBot(client as unknown as MatrixClient, "!room:x"),
         ).resolves.toBeUndefined();
+    });
+});
+
+describe("addJitsiWidget conference name", () => {
+    const roomId = "!room:x.br";
+    const mkClient = (ownName: string | undefined, displayName: string): MatrixClient =>
+        ({
+            getSafeUserId: () => "@ana:x.br",
+            getUserId: () => "@ana:x.br",
+            getRoom: () => ({
+                name: displayName,
+                currentState: {
+                    getStateEvents: () => (ownName === undefined ? null : { getContent: () => ({ name: ownName }) }),
+                },
+            }),
+        }) as unknown as MatrixClient;
+    const confIdFor = async (client: MatrixClient, dmUserId?: string): Promise<string> => {
+        jest.spyOn(DMRoomMap, "shared").mockReturnValue({
+            getUserIdForRoomId: () => dmUserId,
+        } as unknown as DMRoomMap);
+        const setRoomWidget = jest.spyOn(WidgetUtils, "setRoomWidget").mockResolvedValue(undefined);
+        await WidgetUtils.addJitsiWidget(client, roomId, CallType.Video, "Jitsi", false);
+        return (setRoomWidget.mock.calls[0][6] as { conferenceId: string }).conferenceId;
+    };
+
+    beforeEach(() => {
+        mockPlatformPeg();
+        jest.spyOn(WidgetUtils, "jitsiWidgetAuth").mockResolvedValue("buzzlabs-jwt");
+    });
+
+    afterEach(() => {
+        SdkConfig.reset();
+        jest.restoreAllMocks();
+    });
+
+    it("uses only the room slug for a room with a name of its own", async () => {
+        SdkConfig.put({ jitsi_widget: { deterministic_conference_names: true } });
+        await expect(confIdFor(mkClient("Clube Protótipo/Produto", "Clube Protótipo/Produto"))).resolves.toEqual(
+            "clube-prototipo-produto",
+        );
+    });
+
+    it("keeps the caller prefix in a DM", async () => {
+        SdkConfig.put({ jitsi_widget: { deterministic_conference_names: true } });
+        await expect(confIdFor(mkClient(undefined, "Wagner Martins"), "@wagner:x.br")).resolves.toEqual(
+            "ana-wagner-martins",
+        );
+    });
+
+    it("keeps the caller prefix in a room without a name of its own", async () => {
+        SdkConfig.put({ jitsi_widget: { deterministic_conference_names: true } });
+        await expect(confIdFor(mkClient(undefined, "Bia, Caio e Duda"))).resolves.toEqual("ana-bia-caio-e-duda");
+    });
+
+    it("keeps the random name without the config option", async () => {
+        // The random suffix is empty under the test crypto mock.
+        await expect(confIdFor(mkClient("Geral", "Geral"))).resolves.toMatch(/^Jitsi/);
     });
 });
