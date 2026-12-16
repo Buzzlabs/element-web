@@ -11,7 +11,14 @@ import { useCallback, useEffect, useState } from "react";
 import { base32 } from "rfc4648";
 import { capitalize } from "lodash";
 import { type IWidget, type IWidgetData } from "matrix-widget-api";
-import { type Room, ClientEvent, type MatrixClient, RoomStateEvent, type MatrixEvent } from "matrix-js-sdk/src/matrix";
+import {
+    type Room,
+    ClientEvent,
+    EventType,
+    type MatrixClient,
+    RoomStateEvent,
+    type MatrixEvent,
+} from "matrix-js-sdk/src/matrix";
 import { KnownMembership } from "matrix-js-sdk/src/types";
 import { logger } from "matrix-js-sdk/src/logger";
 import { CallType } from "matrix-js-sdk/src/webrtc/call";
@@ -25,6 +32,7 @@ import { IntegrationManagers } from "../integrations/IntegrationManagers";
 import { WidgetType } from "../widgets/WidgetType";
 import { Jitsi } from "../widgets/Jitsi";
 import { objectClone } from "./objects";
+import DMRoomMap from "./DMRoomMap";
 import { _t } from "../languageHandler";
 import WidgetStore, { type IApp, isAppWidget } from "../stores/WidgetStore";
 import { parseUrl } from "./UrlUtils";
@@ -419,13 +427,21 @@ export default class WidgetUtils {
     }
 
     /**
-     * Deterministic Jitsi conference name: `<localpart>-<room-slug>`.
-     * Keeps one stable conference per room and lets downstream tooling
-     * (call-scribe) infer the call owner from the conference name.
-     * Returns null when the room has no usable name (caller falls back
-     * to a random ID).
+     * Deterministic Jitsi conference name.
+     *
+     * With `perRoom` it is only `<room-slug>`: the same conference whoever
+     * starts the call, so the room can be registered under that name in the
+     * salas service (synthesis, prompt, delivery). Only safe for a room with
+     * a name of its own, see {@link roomOwnName}.
+     *
+     * Otherwise it is `<localpart>-<room-slug>`: one conference per caller
+     * and room, which keeps DMs apart (a DM is named after the other person,
+     * so two people calling the same person would share a slug).
+     *
+     * Returns null when there is no usable name (caller falls back to a
+     * random ID).
      */
-    public static deterministicJitsiConferenceId(userId: string, roomName?: string): string | null {
+    public static deterministicJitsiConferenceId(userId: string, roomName?: string, perRoom = false): string | null {
         const slugify = (s: string): string =>
             s
                 .normalize("NFKD")
@@ -435,8 +451,23 @@ export default class WidgetUtils {
                 .replace(/^-+|-+$/g, "");
         const localpart = slugify(userId.split(":")[0]);
         const roomSlug = roomName ? slugify(roomName) : "";
-        if (!localpart || !roomSlug) return null;
+        if (!roomSlug) return null;
+        if (perRoom) return roomSlug.substring(0, 60).replace(/-+$/, "");
+        if (!localpart) return null;
         return `${localpart}-${roomSlug}`.substring(0, 60).replace(/-+$/, "");
+    }
+
+    /**
+     * The name a room was explicitly given (its `m.room.name` state event),
+     * or null for a DM, a room without that event or with a blank name, and
+     * a room the client does not know. A computed name ("Ana, Bia and Caio",
+     * or the other person in a DM) is not the room's own: it repeats across
+     * rooms.
+     */
+    public static roomOwnName(client: MatrixClient, roomId: string): string | null {
+        if (DMRoomMap.shared().getUserIdForRoomId(roomId)) return null;
+        const name = client.getRoom(roomId)?.currentState.getStateEvents(EventType.RoomName, "")?.getContent().name;
+        return typeof name === "string" && name.trim() ? name.trim() : null;
     }
 
     /**
@@ -486,12 +517,16 @@ export default class WidgetUtils {
             // https://github.com/matrix-org/prosody-mod-auth-matrix-user-verification
             confId = base32.stringify(new TextEncoder().encode(roomId), { pad: false });
         } else {
-            const deterministic = SdkConfig.get("jitsi_widget")?.deterministic_conference_names
-                ? WidgetUtils.deterministicJitsiConferenceId(
-                      client.getSafeUserId(),
-                      oobRoomName ?? client.getRoom(roomId)?.name,
-                  )
-                : null;
+            let deterministic: string | null = null;
+            if (SdkConfig.get("jitsi_widget")?.deterministic_conference_names) {
+                const ownName = WidgetUtils.roomOwnName(client, roomId);
+                deterministic = ownName
+                    ? WidgetUtils.deterministicJitsiConferenceId(client.getSafeUserId(), ownName, true)
+                    : WidgetUtils.deterministicJitsiConferenceId(
+                          client.getSafeUserId(),
+                          oobRoomName ?? client.getRoom(roomId)?.name,
+                      );
+            }
             // Fall back to a random conference ID (capitalised so the name looks sensible in Jitsi)
             confId = deterministic ?? `Jitsi${capitalize(secureRandomStringFrom(24, LOWERCASE))}`;
         }
