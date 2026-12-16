@@ -197,7 +197,7 @@ describe("addJitsiWidget conference name", () => {
         } as unknown as DMRoomMap);
         const setRoomWidget = jest.spyOn(WidgetUtils, "setRoomWidget").mockResolvedValue(undefined);
         await WidgetUtils.addJitsiWidget(client, roomId, CallType.Video, "Jitsi", false);
-        return (setRoomWidget.mock.calls[0][6] as { conferenceId: string }).conferenceId;
+        return (setRoomWidget.mock.lastCall![6] as { conferenceId: string }).conferenceId;
     };
 
     beforeEach(() => {
@@ -221,6 +221,10 @@ describe("addJitsiWidget conference name", () => {
         SdkConfig.put({ jitsi_widget: { deterministic_conference_names: true } });
         await expect(confIdFor(mkClient(undefined, "Wagner Martins"), "@wagner:x.br")).resolves.toEqual(
             "ana-wagner-martins",
+        );
+        // Even a DM that was given an explicit name: the DM check is what keeps the prefix.
+        await expect(confIdFor(mkClient("Planejamento", "Planejamento"), "@wagner:x.br")).resolves.toEqual(
+            "ana-planejamento",
         );
     });
 
