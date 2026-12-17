@@ -212,11 +212,10 @@ export const SpaceCreateForm: React.FC<ISpaceCreateFormProps> = ({
             {setPriceReais && (
                 <Field
                     name="spacePrice"
-                    type="number"
+                    type="text"
+                    inputMode="decimal"
                     label={"Preço (R$) — deixe 0 para grátis"}
                     value={priceReais ?? ""}
-                    min={0}
-                    step={0.01}
                     onChange={(ev: ChangeEvent<HTMLInputElement>) => setPriceReais(ev.target.value)}
                     disabled={busy}
                     autoComplete="off"
