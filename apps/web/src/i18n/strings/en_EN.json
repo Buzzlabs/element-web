@@ -706,7 +706,7 @@
         "explainer": "Spaces are a way to organize and discover rooms. What kind of space do you want to create?",
         "failed_create_initial_rooms": "Failed to create initial space rooms",
         "failed_invite_users": "Failed to invite the following users to your space: %(csvUsers)s",
-        "invisible_description": "Hidden from Explore — invite or link only. Always free.",
+        "invisible_description": "Hidden from Explore — invite only. Always free.",
         "invisible_heading": "Your invisible space",
         "invisible_title": "Invisible",
         "invite_teammates_by_username": "Invite by username",
