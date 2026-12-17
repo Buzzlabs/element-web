@@ -99,7 +99,7 @@ interface IState {
     visible: boolean;
     price: string;
     keywordAlreadyExists: boolean;
-    invalidPrice: boolean;
+    priceError: "format" | "notPositive" | null;
 }
 
 export default class CreateRoomDialog extends React.Component<IProps, IState> {
@@ -145,7 +145,7 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
             visible: false,
             price: "0",
             keywordAlreadyExists: false,
-            invalidPrice: false,
+            priceError: null,
         };
     }
 
@@ -340,7 +340,7 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
 
         if (this.priceApplies && (priceInCents === null || priceInCents <= 0)) {
             this.setState({
-                invalidPrice: true,
+                priceError: priceInCents === null ? "format" : "notPositive",
             });
 
             throw new Error(_t("buzzlabs|price_invalid"));
@@ -588,20 +588,22 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
                                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                                         this.setState({
                                             price: e.target.value,
-                                            invalidPrice: false,
+                                            priceError: null,
                                         })
                                     }
                                     className={
-                                        this.state.invalidPrice
+                                        this.state.priceError
                                             ? "mx_Field_invalid"
                                             : undefined
                                     }
                                 />
 
                                 {
-                                    this.state.invalidPrice && (
+                                    this.state.priceError && (
                                         <div className="mx_Field_error">
-                                            {_t("buzzlabs|price_greater_than_zero")}
+                                            {this.state.priceError === "format"
+                                                ? _t("create_space|price_invalid")
+                                                : _t("buzzlabs|price_greater_than_zero")}
                                         </div>
                                     )
                                 }
