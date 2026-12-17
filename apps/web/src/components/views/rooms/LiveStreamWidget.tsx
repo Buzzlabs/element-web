@@ -3,10 +3,8 @@ import Hls from "hls.js";
 import { type Room, RoomStateEvent } from "matrix-js-sdk/src/matrix";
 
 import AccessibleButton from "../elements/AccessibleButton";
-import Modal from "../../../Modal";
-import QuestionDialog from "../dialogs/QuestionDialog";
-import ErrorDialog from "../dialogs/ErrorDialog";
-import { getLiveWidget, stopLive } from "../../../utils/live/liveWidget";
+import { getLiveWidget, confirmAndStopLive, type LiveInfo } from "../../../utils/live/liveWidget";
+import { useIsAdmin } from "../../../hooks/useIsAdmin";
 import { useMatrixClientContext } from "../../../contexts/MatrixClientContext";
 
 interface IProps {
@@ -20,9 +18,9 @@ const MIN_WIDTH = 240;
 const MAX_WIDTH_RATIO = 0.65; // não passa de 65% da largura da tela
 const MARGIN = 16;
 
-function useLiveWidget(room: Room): { title: string; url: string } | null {
+function useLiveWidget(room: Room): LiveInfo | null {
     const cli = useMatrixClientContext();
-    const [widget, setWidget] = useState<{ title: string; url: string } | null>(() =>
+    const [widget, setWidget] = useState<LiveInfo | null>(() =>
         getLiveWidget(cli, room.roomId),
     );
 
@@ -41,6 +39,9 @@ function useLiveWidget(room: Room): { title: string; url: string } | null {
 const LiveStreamWidget: React.FC<IProps> = ({ room, canManage }) => {
     const cli = useMatrixClientContext();
     const live = useLiveWidget(room);
+    const isAdmin = useIsAdmin();
+    // Só admins do servidor podem encerrar uma live do YouTube (o backend recusa os demais).
+    const canStop = canManage && (live?.provider !== "youtube" || isAdmin);
 
     const videoRef = useRef<HTMLVideoElement>(null);
     const hlsRef = useRef<Hls | null>(null);
@@ -104,7 +105,7 @@ const LiveStreamWidget: React.FC<IProps> = ({ room, canManage }) => {
 
     // --------- player HLS ---------
     useEffect(() => {
-        if (!live || !videoRef.current) return;
+        if (!live || live.provider === "youtube" || !videoRef.current) return;
         const video = videoRef.current;
 
         if (Hls.isSupported()) {
@@ -120,28 +121,13 @@ const LiveStreamWidget: React.FC<IProps> = ({ room, canManage }) => {
             hlsRef.current?.destroy();
             hlsRef.current = null;
         };
-    }, [live?.url]);
+    }, [live?.url, live?.provider]);
 
     const onStop = useCallback((): void => {
-        Modal.createDialog(QuestionDialog, {
-            title: "Encerrar transmissão?",
-            description: "Tem certeza que deseja encerrar a transmissão ao vivo?",
-            button: "Encerrar",
-        }).finished.then(async ([confirmed]) => {
-            if (!confirmed) return;
-            setBusy(true);
-            try {
-                await stopLive(cli, room.roomId);
-            } catch (e) {
-                Modal.createDialog(ErrorDialog, {
-                    title: "Erro",
-                    description: e instanceof Error ? e.message : "Não foi possível encerrar a transmissão.",
-                });
-            } finally {
-                setBusy(false);
-            }
-        });
-    }, [cli, room.roomId]);
+        if (!live) return;
+        setBusy(true);
+        confirmAndStopLive(cli, room.roomId, live).finally(() => setBusy(false));
+    }, [cli, room.roomId, live]);
 
     if (!live) return null;
 
@@ -162,7 +148,24 @@ const LiveStreamWidget: React.FC<IProps> = ({ room, canManage }) => {
                 userSelect: "none",
             }}
         >
-            <video ref={videoRef} autoPlay muted controls style={{ width: "100%", height: "100%", display: "block" }} />
+            {live.provider === "youtube" && live.videoId ? (
+                <iframe
+                    src={`https://www.youtube.com/embed/${encodeURIComponent(live.videoId)}?autoplay=1&mute=1`}
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    title={live.title}
+                    allow="autoplay; encrypted-media"
+                    allowFullScreen
+                    style={{ width: "100%", height: "100%", border: 0, display: "block" }}
+                />
+            ) : (
+                <video
+                    ref={videoRef}
+                    autoPlay
+                    muted
+                    controls
+                    style={{ width: "100%", height: "100%", display: "block" }}
+                />
+            )}
 
             {/* cabeçalho arrastável, sobre o vídeo */}
             <div
@@ -187,7 +190,7 @@ const LiveStreamWidget: React.FC<IProps> = ({ room, canManage }) => {
                     <span style={{ color: "#fff", fontSize: "12px", fontWeight: 600 }}>{live.title}</span>
                 </div>
 
-                {canManage && (
+                {canStop && (
                     <AccessibleButton
                         kind="danger"
                         disabled={busy}
