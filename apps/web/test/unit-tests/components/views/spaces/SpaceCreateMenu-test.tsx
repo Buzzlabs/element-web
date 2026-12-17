@@ -186,4 +186,54 @@ describe("<SpaceCreateMenu />", () => {
             expect.objectContaining({ visible: false, access_type: "private", price: 0 }),
         );
     });
+
+    it("should create a visible space with the price typed the pt-BR way", async () => {
+        const createRoomSpy = jest.spyOn(createRoomModule, "default").mockResolvedValue("!room:id");
+        client.doesServerSupportUnstableFeature.mockResolvedValue(false);
+        const { baseElement, getByText, getByLabelText } = render(
+            <SpaceCreateMenu onFinished={jest.fn()} />,
+            withClientContextRenderOptions(client),
+        );
+
+        await userEvent.click(getByText("Visible"));
+        await userEvent.type(getByLabelText("Name"), "My Name");
+        await userEvent.type(getByLabelText("Address"), "foobar");
+
+        const price = baseElement.querySelector<HTMLInputElement>('input[name="spacePrice"]')!;
+        expect(price).not.toBeNull();
+        await userEvent.clear(price);
+        await userEvent.type(price, "19,99");
+        // The text reaches reaisToCents as typed, comma included.
+        expect(price.value).toBe("19,99");
+
+        await userEvent.click(getByText("Create"));
+
+        expect(createRoomSpy).toHaveBeenCalledWith(
+            client,
+            expect.objectContaining({ visible: true, access_type: "private", price: 1999 }),
+        );
+    });
+
+    it("should refuse a price with a thousands separator and create nothing", async () => {
+        const createRoomSpy = jest.spyOn(createRoomModule, "default").mockResolvedValue("!room:id");
+        client.doesServerSupportUnstableFeature.mockResolvedValue(false);
+        const { baseElement, getByText, getByLabelText, queryByText } = render(
+            <SpaceCreateMenu onFinished={jest.fn()} />,
+            withClientContextRenderOptions(client),
+        );
+
+        await userEvent.click(getByText("Visible"));
+        await userEvent.type(getByLabelText("Name"), "My Name");
+        await userEvent.type(getByLabelText("Address"), "foobar");
+
+        const price = baseElement.querySelector<HTMLInputElement>('input[name="spacePrice"]')!;
+        expect(price).not.toBeNull();
+        await userEvent.clear(price);
+        await userEvent.type(price, "1.000,50");
+
+        await userEvent.click(getByText("Create"));
+
+        expect(queryByText("Invalid price. Use a value like 10.50.")).not.toBeNull();
+        expect(createRoomSpy).not.toHaveBeenCalled();
+    });
 });
