@@ -460,6 +460,35 @@ describe("<CreateRoomDialog />", () => {
             );
         });
 
+        it("should not send a price typed before switching the room to public", async () => {
+            const onFinished = jest.fn();
+            render(<CreateRoomDialog parentSpace={parentSpace} onFinished={onFinished} />);
+            await flushPromises();
+
+            fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Priced Then Public" } });
+            fireEvent.change(screen.getByLabelText("Keyword"), { target: { value: "test_room" } });
+
+            // Show the room in Explore so the price field appears. Finding it here is the control for the
+            // absence check below.
+            fireEvent.click(screen.getByRole("switch", { name: "Exibir no Explore" }));
+            fireEvent.change(screen.getByLabelText("Preço"), { target: { value: "50" } });
+            expect(screen.getByLabelText("Preço")).toHaveValue("50");
+
+            // Switch to public: the price field goes away and the price typed before must not be sent.
+            fireEvent.click(screen.getByLabelText("Room visibility"));
+            fireEvent.click(screen.getByRole("option", { name: "Public room" }));
+            fireEvent.change(screen.getByLabelText("Room address"), { target: { value: "testroom" } });
+            expect(screen.queryByLabelText("Preço")).not.toBeInTheDocument();
+
+            fireEvent.click(screen.getByText("Create room"));
+            await flushPromises();
+
+            expect(onFinished).toHaveBeenCalledWith(
+                true,
+                expect.objectContaining({ name: "Priced Then Public", keyword: "test_room", price: 0 }),
+            );
+        });
+
         it("should create a room with public join rule when selected", async () => {
             const onFinished = jest.fn();
             render(<CreateRoomDialog parentSpace={parentSpace} onFinished={onFinished} />);
