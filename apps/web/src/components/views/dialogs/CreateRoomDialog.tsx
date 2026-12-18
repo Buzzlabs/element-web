@@ -313,7 +313,7 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
 
     private validateModuleRoom(): void {
         if (!this.state.keyword.trim()) {
-            throw new Error("Keyword obrigatória");
+            throw new Error(_t("buzzlabs|keyword_required"));
         }
 
         const slug = this.state.keyword
@@ -323,7 +323,7 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
             .replace(/[^a-z0-9_]/g, "");
 
         if (slug !== this.state.keyword.trim()) {
-            throw new Error("Keyword inválida");
+            throw new Error(_t("buzzlabs|keyword_invalid"));
         }
 
         if (
@@ -335,7 +335,7 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
                 invalidPrice: true,
             });
 
-            throw new Error("Preço inválido");
+            throw new Error(_t("buzzlabs|price_invalid"));
         }
     }
 
@@ -554,7 +554,7 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
                             </details>
                         )}
                          <Field
-                            label="Keyword"
+                            label={_t("buzzlabs|keyword_label")}
                             value={this.state.keyword}
                             onChange={(e: React.ChangeEvent<HTMLInputElement>) => this.setState({
                                 keyword: e.target.value,
@@ -564,7 +564,7 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
 
                         <SettingsToggleInput
                             name="visible"
-                            label="Exibir no Explore"
+                            label={_t("buzzlabs|show_in_explore")}
                             checked={this.state.visible}
                             onChange={(e) =>
                                 this.setState({ visible: e.target.checked })
@@ -576,7 +576,7 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
                         this.state.joinRule !== JoinRule.Public && (
                             <>
                                 <Field
-                                    label="Preço"
+                                    label={_t("buzzlabs|price_label")}
                                     value={this.state.price}
                                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                                         this.setState({
@@ -594,7 +594,7 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
                                 {
                                     this.state.invalidPrice && (
                                         <div className="mx_Field_error">
-                                            Escolha um valor maior que zero.
+                                            {_t("buzzlabs|price_greater_than_zero")}
                                         </div>
                                     )
                                 }
