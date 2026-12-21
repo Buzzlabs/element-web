@@ -66,9 +66,11 @@ describe("<RoomListView />", () => {
         expect(container).toMatchSnapshot();
     });
 
-    it("hides the create actions when the user cannot create rooms", () => {
+    it("keeps Start chat but hides New room when the user can only start a chat", () => {
         renderWithMockContext(<EmptyWithoutCreatePermission />);
-        expect(screen.queryByRole("button", { name: "Start chat" })).toBeNull();
+        // Start chat is the control: it proves the button names are the real ones, so a missing
+        // New room button can't just be a typo in the query.
+        expect(screen.queryByRole("button", { name: "Start chat" })).not.toBeNull();
         expect(screen.queryByRole("button", { name: "New room" })).toBeNull();
     });
 
@@ -172,10 +174,11 @@ describe("<RoomListView />", () => {
         expect(Empty.args.createChatRoom).toHaveBeenCalled();
     });
 
-    it("shows no description and no actions to a non-admin", () => {
+    it("shows only the joined rooms hint and no actions to a non-admin", () => {
         renderWithMockContext(<EmptyForNonAdmin />);
 
         expect(screen.getByText("No chats yet")).toBeInTheDocument();
+        expect(screen.getByText("Rooms you join will show up here")).toBeInTheDocument();
         expect(screen.queryByText(/Get started/)).not.toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Start chat" })).not.toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "New room" })).not.toBeInTheDocument();
