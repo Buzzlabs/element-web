@@ -33,6 +33,7 @@ import { KeyBindingAction } from "../../../accessibility/KeyboardShortcuts";
 import { privateShouldBeEncrypted } from "../../../utils/rooms";
 import SettingsStore from "../../../settings/SettingsStore";
 import { UIFeature } from "../../../settings/UIFeature";
+import { reaisToCents } from "../../../utils/admin/price";
 
 interface IProps {
     type?: RoomType;
@@ -98,7 +99,7 @@ interface IState {
     visible: boolean;
     price: string;
     keywordAlreadyExists: boolean;
-    invalidPrice: boolean;
+    priceError: "format" | "notPositive" | null;
 }
 
 export default class CreateRoomDialog extends React.Component<IProps, IState> {
@@ -144,7 +145,7 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
             visible: false,
             price: "0",
             keywordAlreadyExists: false,
-            invalidPrice: false,
+            priceError: null,
         };
     }
 
@@ -190,7 +191,7 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
             this.state.joinRule === JoinRule.Public
                 ? "public"
                 : "private";
-        opts.price = Number(this.state.price) * 100;
+        opts.price = this.priceApplies ? (reaisToCents(this.state.price) ?? 0) : 0;
         return opts;
     }
 
@@ -267,6 +268,15 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
         this.setState({ topic: ev.target.value });
     };
 
+    /**
+     * Whether the price applies to the room being created. The price field is
+     * only shown, validated and sent under this condition: only visible rooms
+     * that are not public can have a price.
+     */
+    private get priceApplies(): boolean {
+        return this.state.visible && this.state.joinRule !== JoinRule.Public;
+    }
+
     private onJoinRuleChange = (joinRule: JoinRule): void => {
         this.setState({ joinRule });
     };
@@ -326,13 +336,11 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
             throw new Error("Keyword inválida");
         }
 
-        if (
-            this.state.visible &&
-            this.state.joinRule !== JoinRule.Public &&
-            Number(this.state.price) <= 0
-        ) {
+        const priceInCents = reaisToCents(this.state.price);
+
+        if (this.priceApplies && (priceInCents === null || priceInCents <= 0)) {
             this.setState({
-                invalidPrice: true,
+                priceError: priceInCents === null ? "format" : "notPositive",
             });
 
             throw new Error("Preço inválido");
@@ -572,8 +580,7 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
                         />
 
                        {
-                        this.state.visible &&
-                        this.state.joinRule !== JoinRule.Public && (
+                        this.priceApplies && (
                             <>
                                 <Field
                                     label="Preço"
@@ -581,20 +588,22 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
                                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                                         this.setState({
                                             price: e.target.value,
-                                            invalidPrice: false,
+                                            priceError: null,
                                         })
                                     }
                                     className={
-                                        this.state.invalidPrice
+                                        this.state.priceError
                                             ? "mx_Field_invalid"
                                             : undefined
                                     }
                                 />
 
                                 {
-                                    this.state.invalidPrice && (
+                                    this.state.priceError && (
                                         <div className="mx_Field_error">
-                                            Escolha um valor maior que zero.
+                                            {this.state.priceError === "format"
+                                                ? "Preço inválido. Use um valor como 10,50."
+                                                : "Escolha um valor maior que zero."}
                                         </div>
                                     )
                                 }
