@@ -1,4 +1,5 @@
 import { type MatrixClient } from "matrix-js-sdk/src/matrix";
+
 const LIVE_WIDGET_TYPE = "im.vector.modular.widgets";
 const LIVE_WIDGET_STATE_KEY = "live_widget";
 
