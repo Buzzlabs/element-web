@@ -36,6 +36,7 @@ import { isGlobalAdmin } from "../../utils/admin/isGlobalAdmin";
 import { keepIfSame } from "../../utils/keepIfSame";
 import { DefaultTagID } from "../../stores/room-list-v3/skip-list/tag";
 import { RoomListSectionHeaderViewModel } from "./RoomListSectionHeaderViewModel";
+import { canCreateRoomInSpace } from "./utils";
 import { getCustomSectionData, isCustomSectionTag, CHATS_TAG } from "../../stores/room-list-v3/section";
 import SettingsStore from "../../settings/SettingsStore";
 import { tagRoom } from "../../utils/room/tagRoom";
@@ -100,12 +101,15 @@ export class RoomListViewModel
      */
     private toastRef?: number;
 
+    private isAdmin = false;
+
     public constructor(props: RoomListViewModelProps) {
         // Get initial rooms
         const roomsResult = RoomListStoreV3.instance.getSortedRoomsInActiveSpace(undefined);
         // Starts hidden; only global admins should see "Nova sala", and that
         // check is async, so we patch canCreateRoom in once it resolves (see loadAdminStatus).
         const canCreateRoom = false;
+        const canStartChat = false;
 
         // Remove favourite and low priority filters if sections are enabled, as they are redundant with the sections
         const areSectionsEnabled = SettingsStore.getValue("feature_room_list_sections");
@@ -131,6 +135,7 @@ export class RoomListViewModel
             isFlatList,
             sections: toRoomListSection(sections),
             canCreateRoom,
+            canStartChat,
         });
 
         this.roomsResult = roomsResult;
@@ -185,8 +190,23 @@ export class RoomListViewModel
     }
 
     private async loadAdminStatus(): Promise<void> {
-        const canCreateRoom = await isGlobalAdmin();
-        this.snapshot.merge({ canCreateRoom });
+        this.isAdmin = await isGlobalAdmin();
+        this.updateCanCreateRoom();
+    }
+
+    /**
+     * Recompute canCreateRoom for the active space. Only global admins can
+     * create rooms, and inside a space they also need the Matrix permission.
+     * Starting a chat only needs the admin status: a DM is not added to the
+     * space, so the space's permissions do not decide whether one can be started.
+     */
+    private updateCanCreateRoom(): void {
+        const canCreateRoom = canCreateRoomInSpace(
+            this.isAdmin,
+            this.props.client,
+            SpaceStore.instance.activeSpaceRoom,
+        );
+        this.snapshot.merge({ canStartChat: this.isAdmin, canCreateRoom });
     }
 
     public onToggleFilter = (filterId: FilterId): void => {
@@ -421,6 +441,7 @@ export class RoomListViewModel
             // Space changed - get the last selected room for the new space to prevent flicker
             const lastSelectedRoom = SpaceStore.instance.getLastSelectedRoomIdForSpace(newSpaceId);
 
+            this.updateCanCreateRoom();
             this.updateRoomListData(true, lastSelectedRoom);
             return;
         }
