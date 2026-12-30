@@ -460,6 +460,37 @@ describe("<CreateRoomDialog />", () => {
             );
         });
 
+        it("should not send a price typed before switching the room to public", async () => {
+            const onFinished = jest.fn();
+            const { baseElement } = render(<CreateRoomDialog parentSpace={parentSpace} onFinished={onFinished} />);
+            await flushPromises();
+            const field = (name: string): HTMLInputElement | null =>
+                baseElement.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+
+            fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Priced Then Public" } });
+            fireEvent.change(field("keyword")!, { target: { value: "test_room" } });
+
+            // Show the room in Explore so the price field appears. Finding it here is the control for the
+            // absence check below.
+            fireEvent.click(screen.getByRole("switch", { name: "Show in Explore" }));
+            fireEvent.change(field("price")!, { target: { value: "50" } });
+            expect(field("price")).toHaveValue("50");
+
+            // Switch to public: the price field goes away and the price typed before must not be sent.
+            fireEvent.click(screen.getByLabelText("Room visibility"));
+            fireEvent.click(screen.getByRole("option", { name: "Public room" }));
+            fireEvent.change(screen.getByLabelText("Room address"), { target: { value: "testroom" } });
+            expect(field("price")).toBeNull();
+
+            fireEvent.click(screen.getByText("Create room"));
+            await flushPromises();
+
+            expect(onFinished).toHaveBeenCalledWith(
+                true,
+                expect.objectContaining({ name: "Priced Then Public", keyword: "test_room", price: 0 }),
+            );
+        });
+
         it("should create a room with public join rule when selected", async () => {
             const onFinished = jest.fn();
             render(<CreateRoomDialog parentSpace={parentSpace} onFinished={onFinished} />);

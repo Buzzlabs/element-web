@@ -11,6 +11,7 @@ import SettingsFieldset from "../../SettingsFieldset";
 import { changeAccessType, changePrice, changeVisibility, getRoomVisibility } from "../../../../../utils/admin/roomBusiness";
 import { useIsAdmin } from "../../../../../hooks/useIsAdmin";
 import { _t } from "../../../../../languageHandler";
+import { reaisToCents } from "../../../../../utils/admin/price";
 
 interface IProps {
     room: Room;
@@ -101,12 +102,16 @@ export const BusinessVisibilitySection: React.FC<IProps> = ({ room }) => {
             priceCents = 0;
         } else {
             // privada visível: preço obrigatório > 0
-            const parsed = parseInt(priceReais.trim(), 10);
-            if (isNaN(parsed) || parsed <= 0) {
+            const cents = reaisToCents(priceReais);
+            if (cents === null) {
+                showError(_t("buzzlabs|price_invalid_format"));
+                return;
+            }
+            if (cents <= 0) {
                 showError("Missing price: private visible rooms must define a price");
                 return;
             }
-            priceCents = parsed * 100;
+            priceCents = cents;
         }
 
         setSaving(true);
@@ -122,14 +127,18 @@ export const BusinessVisibilitySection: React.FC<IProps> = ({ room }) => {
     };
 
     const onSavePrice = async (): Promise<void> => {
-        const parsed = parseInt(priceReais.trim(), 10);
-        if (isNaN(parsed) || parsed < 0) {
-            showError(_t("buzzlabs|price_invalid"));
+        const cents = reaisToCents(priceReais);
+        if (cents === null) {
+            showError(_t("buzzlabs|price_invalid_format"));
+            return;
+        }
+        if (cents <= 0) {
+            showError(_t("buzzlabs|price_greater_than_zero"));
             return;
         }
         setSaving(true);
         try {
-            await changePrice(room.roomId, parsed * 100);
+            await changePrice(room.roomId, cents);
         } catch (e) {
             showError(e instanceof Error ? e.message : _t("buzzlabs|price_change_failed"));
         } finally {
@@ -162,12 +171,12 @@ export const BusinessVisibilitySection: React.FC<IProps> = ({ room }) => {
             />
 
             <Field
-                type="number"
+                type="text"
+                inputMode="decimal"
                 label={_t("buzzlabs|chat_price_label")}
                 value={priceReais}
                 disabled={!priceEditable || saving}
                 onChange={(e: { target: { value: React.SetStateAction<string>; }; }) => setPriceReais(e.target.value)}
-                min={0}
             />
             <div className="mx_SettingsTab_subsectionText">{helperText}</div>
 

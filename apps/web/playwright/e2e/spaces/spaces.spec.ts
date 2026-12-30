@@ -74,7 +74,7 @@ test.describe("Spaces", () => {
             const contextMenu = await openSpaceCreateMenu(page);
             await expect(contextMenu).toMatchScreenshot("space-create-menu.png");
 
-            await contextMenu.getByRole("button", { name: /Public/ }).click();
+            await contextMenu.getByRole("button", { name: /Visible/ }).click();
 
             await contextMenu
                 .locator('.mx_SpaceBasicSettings_avatarContainer input[type="file"]')
@@ -109,7 +109,7 @@ test.describe("Spaces", () => {
     test("should allow user to create private space", { tag: "@screenshot" }, async ({ page, app, user }) => {
         await rejectToast(page, "Verify this device");
         const menu = await openSpaceCreateMenu(page);
-        await menu.getByRole("button", { name: "Private" }).click();
+        await menu.getByRole("button", { name: "Invisible" }).click();
 
         await menu
             .locator('.mx_SpaceBasicSettings_avatarContainer input[type="file"]')
@@ -156,7 +156,7 @@ test.describe("Spaces", () => {
 
         await rejectToast(page, "Verify this device");
         const menu = await openSpaceCreateMenu(page);
-        await menu.getByRole("button", { name: "Private" }).click();
+        await menu.getByRole("button", { name: "Invisible" }).click();
 
         await menu
             .locator('.mx_SpaceBasicSettings_avatarContainer input[type="file"]')
@@ -191,7 +191,7 @@ test.describe("Spaces", () => {
 
             await rejectToast(page, "Verify this device");
             const menu = await openSpaceCreateMenu(page);
-            await menu.getByRole("button", { name: "Private" }).click();
+            await menu.getByRole("button", { name: "Invisible" }).click();
 
             await menu
                 .locator('.mx_SpaceBasicSettings_avatarContainer input[type="file"]')
