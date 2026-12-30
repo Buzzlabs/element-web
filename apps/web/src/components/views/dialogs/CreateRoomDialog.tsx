@@ -562,6 +562,7 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
                             </details>
                         )}
                          <Field
+                            name="keyword"
                             label={_t("buzzlabs|keyword_label")}
                             value={this.state.keyword}
                             onChange={(e: React.ChangeEvent<HTMLInputElement>) => this.setState({
@@ -583,6 +584,7 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
                         this.priceApplies && (
                             <>
                                 <Field
+                                    name="price"
                                     label={_t("buzzlabs|price_label")}
                                     value={this.state.price}
                                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
