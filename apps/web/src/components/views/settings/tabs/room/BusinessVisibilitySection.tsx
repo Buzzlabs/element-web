@@ -104,7 +104,7 @@ export const BusinessVisibilitySection: React.FC<IProps> = ({ room }) => {
             // privada visível: preço obrigatório > 0
             const cents = reaisToCents(priceReais);
             if (cents === null) {
-                showError(_t("create_space|price_invalid"));
+                showError(_t("buzzlabs|price_invalid_format"));
                 return;
             }
             if (cents <= 0) {
@@ -129,7 +129,7 @@ export const BusinessVisibilitySection: React.FC<IProps> = ({ room }) => {
     const onSavePrice = async (): Promise<void> => {
         const cents = reaisToCents(priceReais);
         if (cents === null) {
-            showError(_t("create_space|price_invalid"));
+            showError(_t("buzzlabs|price_invalid_format"));
             return;
         }
         if (cents <= 0) {

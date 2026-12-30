@@ -42,6 +42,7 @@
         "price_helper_public": "Salas públicas sempre custam 0",
         "price_helper_when_visible": "Preço será usado quando o chat ficar visível",
         "price_invalid": "Preço inválido",
+        "price_invalid_format": "Preço inválido. Use um valor como 10,50.",
         "price_label": "Preço",
         "price_required_visible_private": "Preço obrigatório para chats privados visíveis",
         "price_rule_invisible": "Essa sala está invisível e não pode ter preço",

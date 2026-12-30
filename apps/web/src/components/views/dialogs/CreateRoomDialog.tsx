@@ -604,7 +604,7 @@ export default class CreateRoomDialog extends React.Component<IProps, IState> {
                                     this.state.priceError && (
                                         <div className="mx_Field_error">
                                             {this.state.priceError === "format"
-                                                ? _t("create_space|price_invalid")
+                                                ? _t("buzzlabs|price_invalid_format")
                                                 : _t("buzzlabs|price_greater_than_zero")}
                                         </div>
                                     )
